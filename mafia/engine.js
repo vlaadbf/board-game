@@ -4,7 +4,7 @@ export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 16;
 const AWAY_MS = 30000;
 const NIGHT_MS = 90000;
-const NIGHT_MIN_MS = 18000; // noaptea nu se termină înainte să apuce povestitorul să vorbească
+const NIGHT_MIN_MS = 22000; // noaptea nu se termină înainte să apuce povestitorul să vorbească
 const VOTE_MS = 90000;
 
 export const autoKillers = (n) => (n < 7 ? 1 : n < 11 ? 2 : n < 15 ? 3 : 4);

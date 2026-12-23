@@ -1,5 +1,5 @@
-// Fundalul sonor, generat pe loc: vânt și un sunet grav noaptea, un clopot
-// dimineața. Fără fișiere, deci pornește instant.
+// Fundalul sonor, generat pe loc: vânt, o inimă și bătăi în geam noaptea, un
+// clopot de înmormântare dimineața. Fără fișiere, deci pornește instant.
 let ctx;
 let bed;
 
@@ -22,21 +22,51 @@ function build() {
   // două note aproape egale, care „bat” una împotriva celeilalte
   const low = new GainNode(ctx, { gain: 0.35 });
   low.connect(bed);
-  const drones = [82, 86.9, 123].map((frequency) => new OscillatorNode(ctx, { type: 'triangle', frequency }));
+  const drones = [73.4, 77.8, 110, 155.6].map((frequency) => new OscillatorNode(ctx, { type: 'triangle', frequency }));
   drones.forEach((o) => o.connect(low));
   [wind, gust, ...drones].forEach((n) => n.start());
 }
 
 function bell() {
-  [220, 277, 440, 607, 880].forEach((frequency, i) => {
+  [147, 176, 294, 415, 590].forEach((frequency, i) => {
     const o = new OscillatorNode(ctx, { frequency });
     const g = new GainNode(ctx, { gain: 0 });
     g.gain.setValueAtTime(0.16 / (i + 1), ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 5 - i * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 7 - i);
     o.connect(g).connect(ctx.destination);
     o.start();
-    o.stop(ctx.currentTime + 5);
+    o.stop(ctx.currentTime + 7);
   });
+}
+
+function thud(at, frequency, level, length) {
+  const o = new OscillatorNode(ctx, { type: 'triangle', frequency });
+  const g = new GainNode(ctx, { gain: 0 });
+  o.frequency.setValueAtTime(frequency, at);
+  o.frequency.exponentialRampToValueAtTime(frequency * 0.55, at + length);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(level, at + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  o.connect(g).connect(ctx.destination);
+  o.start(at);
+  o.stop(at + length);
+}
+const timers = {};
+function heart() {
+  thud(ctx.currentTime, 105, 0.32, 0.17);
+  thud(ctx.currentTime + 0.27, 88, 0.22, 0.2);
+  timers.heart = setTimeout(heart, 1350);
+}
+function knock() { // trei bătăi, la intervale pe care nu le ghicești
+  [0, 0.42, 0.95].forEach((t) => thud(ctx.currentTime + t, 260, 0.5, 0.11));
+  timers.knock = setTimeout(knock, 14000 + Math.random() * 16000);
+}
+function nightSounds(on) {
+  clearTimeout(timers.heart);
+  clearTimeout(timers.knock);
+  if (!on) return;
+  heart();
+  timers.knock = setTimeout(knock, 22500); // după ce tace povestitorul
 }
 
 const LEVEL = { intro: 0.16, roles: 0.1, night: 0.2, dawn: 0.07, vote: 0.08, verdict: 0.12, end: 0.1 };
@@ -50,5 +80,6 @@ export function ambience(phase) {
   }
   ctx.resume();
   bed.gain.setTargetAtTime(LEVEL[phase] || 0, ctx.currentTime, 1.2);
+  nightSounds(phase === 'night');
   if (phase === 'dawn' || phase === 'verdict') bell();
 }

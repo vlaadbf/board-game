@@ -39,7 +39,7 @@ let wake = null;
 
 function draw(html, dark = false) {
   document.body.classList.toggle('dark', dark);
-  document.querySelector('meta[name=theme-color]').content = dark ? '#4a070d' : '#121013';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0b0203' : '#070607';
   if (html === shown) return;
   // păstrează cursorul și poziția paginii între două desenări
   const active = document.activeElement?.dataset?.key;
@@ -49,7 +49,9 @@ function draw(html, dark = false) {
 }
 const button = (act, text, { cls = 'main', arg = '', disabled = false } = {}) =>
   `<button class="${cls}" data-act="${act}" data-arg="${esc(arg)}" data-key="${act}${esc(arg)}" ${disabled ? 'disabled' : ''}>${text}</button>`;
-const frame = (inner) => `${band()}<div class="sheet">${inner}</div>${band()}`;
+// Fiecare om pierdut mai destramă puțin cusătura.
+const fray = () => (view ? 0.1 + 0.9 * (view.players.filter((p) => !p.alive).length / view.players.length) : 0.1);
+const frame = (inner) => `${band(fray())}<div class="sheet">${inner}</div>${band(fray())}`;
 const person = (id) => view.players.find((p) => p.id === id);
 const isHost = () => !!game;
 
@@ -58,7 +60,7 @@ function welcome() {
   const name = load(JOIN_KEY)?.name || load(HOST_KEY)?.name || '';
   draw(frame(`
     ${word('MAFIA', { px: 9 })}
-    <p class="tale">${linked ? 'Ești invitat la masă. Cum te strigăm?' : 'Unul deschide masa, ceilalți intră cu un cod. Fiecare își ține cartea pe telefonul lui.'}</p>
+    <p class="tale">${linked ? 'Ești invitat la masă. Cum te strigăm?' : 'Stingeți lumina. Unul deschide masa, ceilalți intră cu un cod. Fiecare își ține cartea pe telefonul lui.'}</p>
     ${message ? `<p role="alert"><b>${esc(message)}</b></p>` : ''}
     <form class="stack push" id="enter">
       <label for="name">Numele tău</label>
@@ -87,7 +89,7 @@ function lobby() {
   const { players, settings, story } = view;
   const need = MIN_PLAYERS - players.length;
   const chosen = storyById(story);
-  const list = `<ul class="names">${players.map((p) => `<li>${figure('citizen', { px: 1.6 })}<span>${esc(p.name)}</span>
+  const list = `<ul class="names">${players.map((p) => `<li>${roleFigure('citizen', story, { px: 1.6 })}<span>${esc(p.name)}</span>
     ${p.id === view.hostId ? '<span class="note">gazda</span>' : isHost() ? button('remove', 'Scoate', { cls: '', arg: p.id }) : p.away ? '<span class="note">fără semnal</span>' : ''}</li>`).join('')}</ul>`;
   const invite = `<div class="invite"><div class="stack"><span>Codul mesei</span><span class="code-big">${esc(code)}</span></div><div class="qr">${qrSvg()}</div></div>${button('share', 'Trimite invitația', { cls: 'second' })}`;
   if (!isHost()) {
@@ -121,7 +123,7 @@ function card(role) {
 }
 
 const people = (mark = () => '', opts = {}) => `<div class="pick">${view.players.filter((p) => p.alive && p.id !== opts.skip).map((p) => `
-  <button class="person" data-act="pick" data-arg="${p.id}" data-key="pick${p.id}" aria-pressed="${view.me.pick === p.id}" ${opts.off?.(p) || view.me.locked ? 'disabled' : ''}>${figure('citizen', { px: 3.4 })}<span>${esc(p.name)}${p.id === view.me.id ? ' (tu)' : ''}</span>${mark(p)}</button>`).join('')}</div>`;
+  <button class="person" data-act="pick" data-arg="${p.id}" data-key="pick${p.id}" aria-pressed="${view.me.pick === p.id}" ${opts.off?.(p) || view.me.locked ? 'disabled' : ''}>${roleFigure('citizen', view.story, { px: 3.4 })}<span>${esc(p.name)}${p.id === view.me.id ? ' (tu)' : ''}</span>${mark(p)}</button>`).join('')}</div>`;
 
 function night() {
   const story = storyById(view.story);
@@ -147,7 +149,7 @@ const roleName = (p) => storyById(view.story).roles[p.role]?.name || '';
 // Cât ești în joc, lista stă pe ecran la vedere, deci nu-ți arată complicii.
 const roster = () => `<ul class="names">${view.players.map((p) => {
   const role = p.role && (!p.alive || !view.me.alive || view.phase === 'end') ? p.role : null;
-  return `<li>${roleFigure(role || 'citizen', view.story, { px: 1.6 })}<span>${esc(p.name)}</span><span class="note">${[role && roleName(p), !p.alive && 'a ieșit din joc'].filter(Boolean).join(', ')}</span></li>`;
+  return `<li>${p.alive || view.phase === 'end' ? roleFigure(role || 'citizen', view.story, { px: 1.6 }) : figure('grave', { px: 1.8 })}<span class="${p.alive ? '' : 'gone'}">${esc(p.name)}</span><span class="note">${[role && roleName(p), !p.alive && 'a ieșit din joc'].filter(Boolean).join(', ')}</span></li>`;
 }).join('')}</ul>`;
 
 // „s-au” nu se rupe la capăt de rând
@@ -159,7 +161,7 @@ function fate() {
   const p = person(view.last.out);
   if (!p) return '';
   // numele apare după ce povestitorul își termină, cât de cât, replica
-  const delay = view.phase === 'dawn' ? 10000 : 4000;
+  const delay = view.phase === 'dawn' ? 13000 : 4000;
   return `<div class="fate late" style="animation-delay:${Math.round((delay - view.age) / 100) / 10}s">${roleFigure(p.role, view.story, { px: 4 })}<div><h1>${esc(p.name)}</h1><span>${roleName(p)}</span></div></div>`;
 }
 const hostBar = (...items) => (isHost() ? `<div class="push host">${items.join('')}</div>` : '<p class="push quiet">Gazda merge mai departe când sunteți gata.</p>');

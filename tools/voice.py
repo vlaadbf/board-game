@@ -18,8 +18,8 @@ from piper_tts import PiperVoice, SynthesisConfig
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'mafia' / 'audio'
-PITCH = 0.88  # sub 1 = voce mai gravă
-PAUSE = 0.55  # secunde între propoziții
+PITCH = 0.83  # sub 1 = voce mai gravă
+PAUSE = 0.8  # secunde între propoziții
 
 voice = PiperVoice.load(sys.argv[1])
 rate = voice.config.sample_rate
@@ -33,16 +33,20 @@ def record(job):
     story, key, text = job
     pcm = b''
     for sentence in re.findall(r'[^.?!:]+[.?!:]*', text):
-        for chunk in voice.synthesize(sentence.strip(), SynthesisConfig(length_scale=1.02, noise_scale=0.5, noise_w_scale=0.333)):
+        for chunk in voice.synthesize(sentence.strip(), SynthesisConfig(length_scale=0.98, noise_scale=0.5, noise_w_scale=0.333)):
             pcm += chunk.audio_int16_bytes
         pcm += b'\0\0' * int(rate * PAUSE)
     path = OUT / story / f'{key}.mp3'
     path.parent.mkdir(parents=True, exist_ok=True)
-    # citit mai rar și mai grav, cu un ecou scurt, ca într-o încăpere goală
+    # citit rar și grav, cu ecou de încăpere goală; dedesubt, abia auzită,
+    # aceeași voce cu o octavă mai jos, puțin în urmă
     subprocess.run(
         ['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(int(rate * PITCH)), '-ac', '1', '-i', '-',
-         '-af', 'highpass=f=60,bass=g=3:f=140,aecho=0.9:0.6:45|95|170:0.16|0.11|0.07,apad=pad_dur=0.4,'
-                'loudnorm=I=-17:TP=-1.5,aresample=24000',
+         '-filter_complex',
+         f'aresample={rate},apad=pad_dur=0.8,asplit[a][b];'
+         f'[b]asetrate={rate // 2},atempo=2,aresample={rate},adelay=70,volume=0.2[low];'
+         '[a][low]amix=inputs=2:duration=first:normalize=0,highpass=f=55,bass=g=3:f=130,'
+         'aecho=0.9:0.65:55|120|230:0.18|0.13|0.09,loudnorm=I=-17:TP=-1.5,aresample=24000',
          '-b:a', '48k', str(path)], input=pcm, check=True)
 
 

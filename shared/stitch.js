@@ -26,11 +26,26 @@ export function word(text, opts) {
   return stitch(rows, { ...opts, label: opts?.label ?? text });
 }
 
-// Bandă care se repetă pe toată lățimea ecranului.
+// Banda de sus și de jos. `fray` spune cât s-a destrămat: 0 întreagă, 1 aproape
+// dusă. Aceeași valoare dă mereu același desen, ca ecranul să nu tremure.
 const BAND = ['r.......', 'rr.....r', '.rr...rr', '..rr.rr.', 'b..rrr..', '..rr.rr.', '.rr...rr', 'rr.....r', 'r.......'];
-let bandNo = 0;
-export function band() {
-  const id = `band${bandNo++ % 50}`;
-  const p = (ch) => BAND.map((r, y) => [...r].map((c, x) => (c === ch ? cross(x, y) : '')).join('')).join('');
-  return `<svg class="stitch band" aria-hidden="true" width="100%" height="45"><defs><pattern id="${id}" width="32" height="36" patternUnits="userSpaceOnUse" patternTransform="scale(1.25)"><path d="${p('r')}" stroke="var(--thread-a)"/><path d="${p('b')}" stroke="var(--thread-b)"/></pattern></defs><rect width="100%" height="45" fill="url(#${id})"/></svg>`;
+const COLS = 96;
+const noise = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+export function band(fray = 0) {
+  const holes = Array.from({ length: Math.round(2 + fray * 9) }, (_, i) =>
+    ({ x: noise(i + 1) * COLS, y: noise(i + 41) * 9, r: 2 + noise(i + 81) * (2 + fray * 9) }));
+  const d = { r: '', b: '' };
+  const rows = BAND.map((r) => r.repeat(COLS / r.length));
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    const torn = holes.some((h) => Math.hypot(x - h.x, y - h.y) < h.r + noise(x * 9 + y) * 1.6 - 0.8);
+    if (c !== '.' && !torn) d[c] += cross(x, y);
+  }));
+  // fire desprinse, atârnând din rupturi
+  const loose = holes.map((h, i) => {
+    const x = Math.round(h.x * 4);
+    const len = Math.round(16 + noise(i + 7) * (14 + fray * 50));
+    const bend = Math.round(noise(i + 23) * 16 - 8);
+    return `M${x} 26q${bend} ${Math.round(len / 2)} ${Math.round(bend / 3)} ${len}`;
+  }).join('');
+  return `<div class="band" aria-hidden="true"><svg class="stitch" width="480" height="45" viewBox="0 0 384 36"><path d="${d.r}" stroke="var(--thread-a)"/><path d="${d.b}" stroke="var(--thread-b)"/><path d="${loose}" stroke="var(--thread-a)" stroke-width="1"/></svg></div>`;
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Seara de jocuri</title>
 <meta name="description" content="Jocuri de grup, fiecare de pe telefonul lui.">
-<meta name="theme-color" content="#121013">
+<meta name="theme-color" content="#070607">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -19,9 +19,9 @@
 <main>
   <div data-band></div>
   <div class="sheet">
-    <div class="stack"><h1>Seara de jocuri</h1><p>Vă adunați, scoateți telefoanele și alegeți un joc.</p></div>
+    <div class="stack"><h1>Seara de jocuri</h1><p>Stingeți lumina, scoateți telefoanele și alegeți un joc.</p></div>
     <a class="game" href="mafia/">
-      <span data-figure="killer"></span>
+      <span data-figure="killer-priveghi"></span>
       <span class="stack"><h2>Mafia</h2><span>Cineva dintre voi minte. De la 4 la 16 jucători, cu povestitor.</span></span>
     </a>
     <div class="next">Următorul joc se coase încă.</div>
@@ -34,7 +34,7 @@
 </main>
 <script type="module">
 import { band, figure } from './shared/stitch.js';
-document.querySelectorAll('[data-band]').forEach((el) => { el.outerHTML = band(); });
+document.querySelectorAll('[data-band]').forEach((el) => { el.outerHTML = band(0.25); });
 document.querySelectorAll('[data-figure]').forEach((el) => { el.innerHTML = figure(el.dataset.figure, { px: 5 }); });
 document.getElementById('join').addEventListener('submit', (e) => {
   e.preventDefault();

@@ -44,7 +44,7 @@ test('victima moare, iar doctorul o poate salva', () => {
     h.choose(k.id, victim.id);
     h.choose(d.id, saved ? victim.id : d.id);
     h.restSleep();
-    h.wait(19000);
+    h.wait(23000);
     assert.equal(h.g.s.phase, 'dawn');
     assert.equal(victim.alive, saved);
     assert.equal(h.g.s.narr.key, saved ? 'dawnSaved' : 'dawnDeath1');
@@ -56,7 +56,7 @@ test('doctorul nu poate veghea același om de două ori la rând', () => {
   h.toNight();
   const [d] = h.role('doctor');
   h.choose(d.id, d.id);
-  h.restSleep(); h.wait(19000);
+  h.restSleep(); h.wait(23000);
   if (h.g.s.winner || !d.alive) return;
   h.g.next(); h.g.next(); h.wait(91000); h.g.next();
   assert.equal(h.g.s.phase, 'night');
@@ -86,7 +86,7 @@ test('votul: majoritatea scoate, egalitatea nu', () => {
   const h = table(6);
   h.toNight();
   const [k] = h.role('killer'); const [d] = h.role('doctor');
-  h.choose(k.id, d.id); h.choose(d.id, d.id); h.restSleep(); h.wait(19000);
+  h.choose(k.id, d.id); h.choose(d.id, d.id); h.restSleep(); h.wait(23000);
   h.g.next(); h.g.next();
   assert.equal(h.g.s.phase, 'vote');
   const town = h.g.alive.filter((p) => p !== k);
@@ -94,7 +94,7 @@ test('votul: majoritatea scoate, egalitatea nu', () => {
   town.slice(0, 1).forEach((p) => h.choose(p.id, k.id));
   town.slice(1).forEach((p) => h.choose(p.id, 'nobody'));
   assert.equal(h.g.s.narr.key, 'outNobody');
-  h.g.next(); h.restSleep(); h.wait(19000);
+  h.g.next(); h.restSleep(); h.wait(23000);
   if (h.g.s.winner) return;
   h.g.next(); h.g.next();
   h.g.alive.filter((p) => p !== k).forEach((p) => h.choose(p.id, k.id));
@@ -110,7 +110,7 @@ test('un jucător fără semnal nu blochează noaptea', () => {
   h.toNight();
   const gone = h.g.players.find((p) => p.id !== 'p0' && p.role !== 'killer');
   for (const p of h.g.alive) if (p !== gone) h.choose(p.id, h.g.alive.find((x) => h.g.canPick(p, x.id)).id);
-  h.wait(19000);
+  h.wait(23000);
   assert.equal(h.g.s.phase, 'night');
   h.g.heard[gone.id] -= 60000;
   h.g.tick();
@@ -139,7 +139,7 @@ test('jocuri întregi la întâmplare se termină mereu cu un câștigător', ()
           const can = h.g.alive.filter((x) => h.g.canPick(p, x.id));
           if (can.length && ['night', 'vote'].includes(h.g.s.phase)) h.choose(p.id, can[Math.floor(Math.random() * can.length)].id);
         }
-        if (h.g.s.phase === 'night') h.wait(19000);
+        if (h.g.s.phase === 'night') h.wait(23000);
       } else h.g.next();
     }
     const v = h.g.viewFor('p0');
