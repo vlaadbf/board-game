@@ -1,0 +1,14 @@
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 4px 14px; font-size: 18px; border: 2px dashed var(--quiet); color: var(--quiet); }
+.chips button[aria-pressed=true] { border: 2px solid var(--red); background: var(--paper); color: var(--ink); }
+
+.card h1 { overflow-wrap: anywhere; }
+.order li { font-weight: 500; }
+.order .said { color: var(--quiet); }
+.order [aria-current] { font-size: 26px; font-weight: 800; border-bottom: 2px solid var(--red); }
+
+.words { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.word { min-height: 72px; padding: 8px; border: 2px dashed currentColor; font-size: 21px; line-height: 1.15; overflow-wrap: anywhere; }
+.word[aria-pressed=true] { border-style: solid; background: var(--ink); color: #121013; }
+.fate span { color: var(--quiet); }
+.score { display: inline-block; min-width: 28px; text-align: right; font-size: 24px; }

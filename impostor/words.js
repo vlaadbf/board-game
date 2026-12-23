@@ -1,0 +1,14 @@
+// Cuvintele secrete, pe categorii. Impostorul caută apoi cuvântul printre
+// altele din aceeași categorie, deci fiecare are nevoie de cel puțin 8.
+export const CATEGORIES = [
+  { id: 'groaza', name: 'De groază', words: ['Strigoi', 'Cimitir', 'Vrăjitoare', 'Fantomă', 'Sicriu', 'Vârcolac', 'Schelet', 'Mumie', 'Păpușă', 'Oglindă', 'Pivniță', 'Lună plină', 'Liliac', 'Blestem', 'Coșmar', 'Clovn', 'Castel', 'Corb', 'Gropar', 'Exorcist'] },
+  { id: 'craciun', name: 'De Crăciun', words: ['Colind', 'Brad', 'Sorcovă', 'Cozonac', 'Sarmale', 'Sanie', 'Moș Crăciun', 'Ren', 'Globuri', 'Ghirlandă', 'Om de zăpadă', 'Capra', 'Cadou', 'Vin fiert', 'Piftie', 'Artificii', 'Vâsc', 'Iesle', 'Instalație', 'Plugușor'] },
+  { id: 'mancare', name: 'Mâncare și băutură', words: ['Mămăligă', 'Mici', 'Ciorbă de burtă', 'Pizza', 'Înghețată', 'Papanași', 'Zacuscă', 'Clătite', 'Țuică', 'Cafea', 'Usturoi', 'Pepene', 'Ciocolată', 'Șaorma', 'Miere', 'Murături', 'Popcorn', 'Bere', 'Covrig', 'Sushi'] },
+  { id: 'animale', name: 'Animale', words: ['Urs', 'Lup', 'Vulpe', 'Arici', 'Pisică', 'Cocoș', 'Capră', 'Barză', 'Pinguin', 'Delfin', 'Șarpe', 'Păianjen', 'Girafă', 'Cangur', 'Bufniță', 'Melc', 'Țânțar', 'Crocodil', 'Papagal', 'Cârtiță'] },
+  { id: 'locuri', name: 'Locuri', words: ['Spital', 'Aeroport', 'Piață', 'Mall', 'Biserică', 'Școală', 'Închisoare', 'Plajă', 'Gară', 'Sală de sport', 'Bibliotecă', 'Cazinou', 'Restaurant', 'Benzinărie', 'Teatru', 'Muzeu', 'Metrou', 'Stadion', 'Hotel', 'Circ'] },
+  { id: 'romania', name: 'Din România', words: ['Castelul Bran', 'Delta Dunării', 'Vama Veche', 'Sibiu', 'Transfăgărășan', 'Cluj', 'Sinaia', 'Casa Poporului', 'Maramureș', 'Dacia', 'Hagi', 'Eminescu', 'Vlad Țepeș', 'Mărțișor', 'Ie', 'Nadia Comăneci', 'Untold', 'Constanța', 'Salina Turda', 'Miorița'] },
+  { id: 'casa', name: 'Prin casă', words: ['Frigider', 'Aspirator', 'Pernă', 'Telecomandă', 'Lumânare', 'Umbrelă', 'Foarfecă', 'Ceas', 'Scară', 'Mătură', 'Covor', 'Cheie', 'Săpun', 'Cuptor', 'Canapea', 'Dulap', 'Bec', 'Perdea', 'Chibrit', 'Papuci'] },
+  { id: 'meserii', name: 'Meserii', words: ['Dentist', 'Pompier', 'Preot', 'Bucătar', 'Polițist', 'Profesor', 'Pilot', 'Frizer', 'Instalator', 'Taximetrist', 'Chirurg', 'Avocat', 'Cioban', 'Fotograf', 'Magician', 'Detectiv', 'Ospătar', 'Poștaș', 'Croitor', 'Politician'] },
+  { id: 'timp', name: 'Timp liber', words: ['Fotbal', 'Șah', 'Pescuit', 'Karaoke', 'Table', 'Schi', 'Dans', 'Camping', 'Bowling', 'Grătar', 'Înot', 'Rummy', 'Yoga', 'Box', 'Biliard', 'Drumeție', 'Patinaj', 'Concert', 'Tatuaj', 'Selfie'] },
+  { id: 'povesti', name: 'Povești și filme', words: ['Harry Potter', 'Dracula', 'Titanic', 'Scufița Roșie', 'Batman', 'Shrek', 'Făt-Frumos', 'Cenușăreasa', 'Pinocchio', 'James Bond', 'King Kong', 'Tarzan', 'Zmeu', 'Baba Cloanța', 'Joker', 'Sherlock Holmes', 'Robin Hood', 'Frankenstein', 'Păcală', 'Alba ca Zăpada'] },
+];

@@ -69,17 +69,17 @@ function nightSounds(on) {
   timers.knock = setTimeout(knock, 22500); // după ce tace povestitorul
 }
 
-const LEVEL = { intro: 0.16, roles: 0.1, night: 0.2, dawn: 0.07, vote: 0.08, verdict: 0.12, end: 0.1 };
+// Fiecare joc spune ce se aude în fiecare moment: { level, night, bell }.
 let now = null;
-export function ambience(phase) {
-  if (phase === now) return;
-  now = phase;
+export function ambience(moment, sound = {}) {
+  if (moment === now) return;
+  now = moment;
   if (!ctx) {
-    if (!LEVEL[phase]) return;
+    if (!sound.level) return;
     build();
   }
   ctx.resume();
-  bed.gain.setTargetAtTime(LEVEL[phase] || 0, ctx.currentTime, 1.2);
-  nightSounds(phase === 'night');
-  if (phase === 'dawn' || phase === 'verdict') bell();
+  bed.gain.setTargetAtTime(sound.level || 0, ctx.currentTime, 1.2);
+  nightSounds(!!sound.night);
+  if (sound.bell) bell();
 }

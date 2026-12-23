@@ -1,8 +1,8 @@
 // Regulile jocului. Rulează doar pe telefonul gazdei; ceilalți primesc din
 // viewFor() exact cât au voie să vadă.
+import { mostVoted, Seats, shuffle } from '../shared/seats.js';
+
 export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 16;
-const AWAY_MS = 30000;
 const NIGHT_MS = 90000;
 const NIGHT_MIN_MS = 22000; // noaptea nu se termină înainte să apuce povestitorul să vorbească
 const VOTE_MS = 90000;
@@ -10,79 +10,17 @@ const VOTE_MS = 90000;
 export const autoKillers = (n) => (n < 7 ? 1 : n < 11 ? 2 : n < 15 ? 3 : 4);
 export const maxKillers = (n) => Math.max(1, Math.floor((n - 1) / 2));
 
-const shuffle = (list, rnd) => {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-
-export class Game {
-  constructor({ saved, hostId, now = Date.now, rnd = secureRandom, onChange = () => {} }) {
-    this.now = now;
-    this.rnd = rnd;
-    this.onChange = onChange;
-    this.s = saved || {
-      rev: 0, hostId, phase: 'lobby', round: 0, story: 'priveghi', players: [],
+export class Game extends Seats {
+  constructor(options) {
+    super(options, {
+      round: 0, story: 'priveghi',
       settings: { killers: 0, doctor: true, cop: true, dayMin: 3, together: true },
       picks: {}, locked: {}, checks: {}, lastSave: null, last: null, winner: null,
-      narr: null, narrNo: 0, since: now(), deadline: null, acks: {},
-    };
-    this.heard = {};
-    for (const p of this.s.players) this.heard[p.id] = now();
+    });
   }
-
-  get rev() { return this.s.rev; }
-  get players() { return this.s.players; }
+  seat() { return { alive: true, role: null, ready: false }; }
   get alive() { return this.s.players.filter((p) => p.alive); }
-  player(id) { return this.s.players.find((p) => p.id === id); }
 
-  changed() { this.s.rev++; this.onChange(); }
-
-  // --- intrarea în cameră
-  join({ pid, pub, name }) {
-    const known = this.player(pid);
-    if (known) {
-      if (known.pub !== pub) return null;
-      this.seen(pid);
-      return known;
-    }
-    if (this.refusal({ pid, pub, name })) return null;
-    const base = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Jucător';
-    let unique = base;
-    for (let i = 2; this.s.players.some((p) => p.name.toLowerCase() === unique.toLowerCase()); i++) unique = `${base} ${i}`;
-    const p = { id: String(pid), pub: String(pub), name: unique, alive: true, role: null, ready: false };
-    this.s.players.push(p);
-    this.heard[p.id] = this.now();
-    this.changed();
-    return p;
-  }
-  refusal({ pid }) {
-    if (this.player(pid)) return 'taken';
-    if (this.s.phase !== 'lobby') return 'started';
-    if (this.s.players.length >= MAX_PLAYERS) return 'full';
-    return null;
-  }
-  seen(id) {
-    const was = this.isAway(id);
-    this.heard[id] = this.now();
-    if (was) this.changed();
-  }
-  isAway(id) { return id !== this.s.hostId && this.now() - (this.heard[id] || 0) > AWAY_MS; }
-
-  // --- acțiuni de la jucători
-  act(id, acts) {
-    let did = false;
-    for (const a of acts) {
-      if (a.seq <= (this.s.acks[id] || 0)) continue;
-      this.s.acks[id] = a.seq;
-      did = this.apply(id, a) || did;
-    }
-    if (did) { this.advance(); this.changed(); }
-  }
   apply(id, a) {
     const p = this.player(id);
     if (!p) return false;
@@ -118,11 +56,6 @@ export class Game {
     if (this.s.phase !== 'lobby') return;
     if (patch.story) this.s.story = patch.story;
     Object.assign(this.s.settings, patch.settings);
-    this.changed();
-  }
-  remove(id) {
-    if (this.s.phase !== 'lobby' || id === this.s.hostId) return;
-    this.s.players = this.s.players.filter((p) => p.id !== id);
     this.changed();
   }
   killerCount() {
@@ -164,10 +97,8 @@ export class Game {
     this.enter('lobby');
     this.changed();
   }
-  repeat() { this.narrate(this.s.narr?.key); this.changed(); }
 
   // --- desfășurarea
-  narrate(key) { if (key) this.s.narr = { no: ++this.s.narrNo, key }; }
   enter(phase, line, ms = 0) {
     Object.assign(this.s, { phase, picks: {}, locked: {}, since: this.now(), deadline: ms ? this.now() + ms : null });
     this.s.narr = null;
@@ -189,23 +120,10 @@ export class Game {
     if (phase === 'vote' && (late || done)) { this.resolveVote(); return true; }
     return false;
   }
-  tick() {
-    const away = this.s.players.map((p) => +this.isAway(p.id)).join('');
-    const flip = away !== this.awayWas;
-    this.awayWas = away;
-    if (this.advance() || flip) this.changed();
-  }
-
-  top(ids) {
-    const count = {};
-    for (const id of ids) count[id] = (count[id] || 0) + 1;
-    const max = Math.max(0, ...Object.values(count));
-    return Object.keys(count).filter((id) => count[id] === max);
-  }
   resolveNight() {
     const { picks } = this.s;
     const of = (role) => this.alive.filter((p) => p.role === role && picks[p.id]).map((p) => picks[p.id]);
-    const targets = this.top(of('killer'));
+    const targets = mostVoted(of('killer'));
     const target = targets[Math.floor(this.rnd() * targets.length)];
     const [saved] = of('doctor');
     this.s.lastSave = saved || null;
@@ -218,7 +136,7 @@ export class Game {
   resolveVote() {
     const { picks, locked } = this.s;
     const votes = Object.fromEntries(this.alive.filter((p) => locked[p.id]).map((p) => [p.id, picks[p.id]]));
-    const top = this.top(Object.values(votes));
+    const top = mostVoted(Object.values(votes));
     const out = top.length === 1 && top[0] !== 'nobody' ? this.player(top[0]) : null;
     if (out) out.alive = false;
     this.settle();
