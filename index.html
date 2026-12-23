@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seara de jocuri</title>
+<meta name="description" content="Jocuri de grup, fiecare de pe telefonul lui.">
+<meta name="theme-color" content="#121013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+.game { border: 2px solid var(--red); background-color: var(--paper); color: inherit; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; text-align: left; text-decoration: none; }
+.next { border: 2px dashed var(--quiet); padding: 18px; color: var(--quiet); }
+</style>
+</head>
+<body>
+<main>
+  <div data-band></div>
+  <div class="sheet">
+    <div class="stack"><h1>Seara de jocuri</h1><p>Vă adunați, scoateți telefoanele și alegeți un joc.</p></div>
+    <a class="game" href="mafia/">
+      <span data-figure="killer"></span>
+      <span class="stack"><h2>Mafia</h2><span>Cineva dintre voi minte. De la 4 la 16 jucători, cu povestitor.</span></span>
+    </a>
+    <div class="next">Următorul joc se coase încă.</div>
+    <form class="stack push" id="join">
+      <label for="code">Ai primit un cod?</label>
+      <div class="row"><input class="code" id="code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="main">Intră</button></div>
+    </form>
+  </div>
+  <div data-band></div>
+</main>
+<script type="module">
+import { band, figure } from './shared/stitch.js';
+document.querySelectorAll('[data-band]').forEach((el) => { el.outerHTML = band(); });
+document.querySelectorAll('[data-figure]').forEach((el) => { el.innerHTML = figure(el.dataset.figure, { px: 5 }); });
+document.getElementById('join').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length === 5) location.href = `mafia/#${code}`;
+  else document.getElementById('code').focus();
+});
+navigator.serviceWorker?.register('sw.js');
+</script>
+</body>
+</html>
