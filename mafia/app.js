@@ -159,7 +159,7 @@ function fate() {
   const p = person(view.last.out);
   if (!p) return '';
   // numele apare după ce povestitorul își termină, cât de cât, replica
-  const delay = view.phase === 'dawn' ? 5000 : 3000;
+  const delay = view.phase === 'dawn' ? 10000 : 4000;
   return `<div class="fate late" style="animation-delay:${Math.round((delay - view.age) / 100) / 10}s">${roleFigure(p.role, view.story, { px: 4 })}<div><h1>${esc(p.name)}</h1><span>${roleName(p)}</span></div></div>`;
 }
 const hostBar = (...items) => (isHost() ? `<div class="push host">${items.join('')}</div>` : '<p class="push quiet">Gazda merge mai departe când sunteți gata.</p>');

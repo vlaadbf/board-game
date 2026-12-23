@@ -20,7 +20,7 @@ Settings → Pages → Deploy from a branch → `main`, `/ (root)`. Nu are pas d
 - `shared/`: ce folosesc toate jocurile (legătura dintre telefoane, cusăturile, stilul).
 - `mafia/engine.js`: regulile. Rulează doar pe telefonul gazdei și trimite fiecăruia numai ce are voie să vadă.
 - `mafia/stories.js`: poveștile și replicile povestitorului.
-- `mafia/audio/`: înregistrările. `manifest.json` spune care există; pentru restul citește vocea română a telefonului.
+- `mafia/audio/`: replicile înregistrate, făcute cu `tools/voice.py`. Refă-le după orice schimbare de text. Dacă lipsește una, citește vocea română a telefonului.
 
 Telefoanele vorbesc prin brokeri MQTT publici (EMQX, HiveMQ, Mosquitto), cu mesaje criptate. Nu e nevoie de cont, dar brokerii sunt gratuiți și fără garanții.
 
