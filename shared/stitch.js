@@ -15,7 +15,8 @@ export function stitch(rows, { px = 4, label = '', cls = '' } = {}) {
   return `<svg class="stitch ${cls}" ${a11y} width="${w * px}" height="${rows.length * px}" viewBox="0 0 ${w * 4} ${rows.length * 4}">${paths}</svg>`;
 }
 
-export const figure = (name, opts) => stitch(FIGURES[name], opts);
+// un model lipsă lasă locul gol, nu tot ecranul
+export const figure = (name, opts) => stitch(FIGURES[name] || [''], opts);
 
 // Rolurile pot avea figura lor într-o poveste; altfel, cea comună.
 export const roleFigure = (role, story, opts) => figure(FIGURES[`${role}-${story}`] ? `${role}-${story}` : role, opts);

@@ -187,8 +187,7 @@ async function start() {
   starting = true;
   state.teams.forEach((t, i) => { t.name = t.name.trim() || `Echipa ${i + 1}`; });
   const sensor = state.tilt ? askSensor() : false; // înainte de orice altă așteptare
-  unlock();
-  wakeSounds();
+  try { unlock(); wakeSounds(); } catch { /* fără sunet, dar runda pornește */ }
   byTilt = await sensor;
   noSensor = state.tilt && !byTilt;
   starting = false;
