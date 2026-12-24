@@ -66,7 +66,7 @@ function nightSounds(on) {
   clearTimeout(timers.knock);
   if (!on) return;
   heart();
-  timers.knock = setTimeout(knock, 22500); // după ce tace povestitorul
+  timers.knock = setTimeout(knock, 26500); // după ce tace povestitorul
 }
 
 // Fiecare joc spune ce se aude în fiecare moment: { level, night, bell }.
