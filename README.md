@@ -27,7 +27,7 @@ Settings → Pages → Deploy from a branch → `main`, `/ (root)`. Nu are pas d
 - `mafia/engine.js`, `impostor/engine.js`: regulile. Rulează doar pe telefonul gazdei și trimit fiecăruia numai ce are voie să vadă.
 - `mafia/stories.js`, `impostor/lines.js`: poveștile și replicile povestitorului.
 - `impostor/words.js`: cuvintele secrete, pe categorii. Aici se adaugă altele.
-- `frunte/words.js`: cuvintele de pe frunte, 5 categorii cu cel puțin 100 fiecare. `frunte/engine.js` recunoaște înclinarea telefonului. Jocul nu folosește masa sau rețeaua.
+- `frunte/words.js`: cuvintele de pe frunte, 6 categorii cu cel puțin 100 fiecare. `frunte/engine.js` recunoaște înclinarea telefonului. Jocul nu folosește masa sau rețeaua.
 - `mafia/audio/`, `impostor/audio/`, `frunte/audio/`: replicile înregistrate, făcute cu `tools/voice.py`. Refă-le după orice schimbare de text. Dacă lipsește una, citește vocea română a telefonului.
 
 La Mafia și Impostorul, telefoanele vorbesc prin brokeri MQTT publici (EMQX, HiveMQ, Mosquitto), cu mesaje criptate. Nu e nevoie de cont, dar brokerii sunt gratuiți și fără garanții.

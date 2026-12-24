@@ -1,5 +1,24 @@
 // Modele de cusătură: r = fir roșu, b = fir închis, . = pânză.
 export const FIGURES = {
+ "star": [
+  "........r........",
+  "........r........",
+  ".......rrr.......",
+  ".......rrr.......",
+  "......rrrrr......",
+  "......rrrrr......",
+  "rrrrrrrrrrrrrrrrr",
+  ".rrrrrbrrrbrrrrr.",
+  "..rrrrrrrrrrrrr..",
+  "....rrbrrrbrr....",
+  "....rrrbbbrrr....",
+  "...rrrrrrrrrrr...",
+  "...rrrrr.rrrrr...",
+  "..rrrr.....rrrr..",
+  "..rr.........rr..",
+  ".b.............b.",
+  "b.b...........b.b"
+ ],
  "forehead": [
   "...rrrrrrrrrrr...",
   "...rbbbbbbbbbr...",
