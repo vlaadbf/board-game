@@ -6,12 +6,13 @@ import { LINES } from '../frunte/lines.js';
 import { CATEGORIES } from '../frunte/words.js';
 import { FIGURES } from '../shared/stitch-data.js';
 
-test('cinci categorii, fiecare cu cel puțin 100 de cuvinte diferite', () => {
-  assert.equal(CATEGORIES.length, 5);
+test('șase categorii, fiecare cu cel puțin 100 de cuvinte diferite', () => {
+  assert.equal(CATEGORIES.length, 6);
   for (const c of CATEGORIES) {
     const lower = c.words.map((w) => w.toLowerCase());
     assert.deepEqual(lower.filter((w, i) => lower.indexOf(w) !== i), [], c.name);
     assert.ok(c.words.length >= 100, `${c.name}: ${c.words.length}`);
+    if (c.id === 'vedete') assert.ok(c.words.length >= 200);
     assert.ok(FIGURES[c.figure], c.figure);
     // sedilele (ş, ţ) nu sunt în font
     assert.doesNotMatch(c.words.join(), /[şţŞŢ]/);
