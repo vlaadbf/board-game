@@ -1,11 +1,13 @@
-"""Înregistrează replicile povestitorului în mafia/audio/.
+"""Înregistrează replicile povestitorului în mafia/audio/ sau impostor/audio/.
 
 Nevoie de: node, ffmpeg, `pip install piper-tts` și modelul ro_RO-mihai-medium
 (huggingface.co/rhasspy/piper-voices, set de date CC0).
 
-  python tools/voice.py ro_RO-mihai-medium.onnx [id-poveste ...]
+  python tools/voice.py ro_RO-mihai-medium.onnx mafia [id-poveste ...]
+  python tools/voice.py ro_RO-mihai-medium.onnx impostor
 
-Fără id-uri le reface pe toate. De rulat după orice schimbare în stories.js.
+Fără id-uri le reface pe toate. De rulat după orice schimbare în
+mafia/stories.js sau impostor/lines.js.
 """
 import json
 import re
@@ -17,26 +19,35 @@ from pathlib import Path
 from piper_tts import PiperVoice, SynthesisConfig
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'mafia' / 'audio'
+GAME = sys.argv[2]
+OUT = ROOT / GAME / 'audio'
 PITCH = 0.83  # sub 1 = voce mai gravă
 PAUSE = 0.8  # secunde între propoziții
 
 voice = PiperVoice.load(sys.argv[1])
 rate = voice.config.sample_rate
-stories = json.loads(subprocess.check_output(
-    ['node', '--input-type=module', '-e',
-     f"import {{STORIES}} from '{(ROOT / 'mafia/stories.js').as_uri()}'; console.log(JSON.stringify(STORIES))"]))
-only = set(sys.argv[2:])
+
+
+def exported(path, name):
+    code = f"import {{{name}}} from '{(ROOT / path).as_uri()}'; console.log(JSON.stringify({name}))"
+    return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code]))
+
+
+if GAME == 'mafia':
+    lines = {f"{s['id']}/{key}": text for s in exported('mafia/stories.js', 'STORIES') for key, text in s['lines'].items()}
+else:
+    lines = exported('impostor/lines.js', 'LINES')
+only = set(sys.argv[3:])
 
 
 def record(job):
-    story, key, text = job
+    clip, text = job
     pcm = b''
     for sentence in re.findall(r'[^.?!:]+[.?!:]*', text):
         for chunk in voice.synthesize(sentence.strip(), SynthesisConfig(length_scale=0.98, noise_scale=0.5, noise_w_scale=0.333)):
             pcm += chunk.audio_int16_bytes
         pcm += b'\0\0' * int(rate * PAUSE)
-    path = OUT / story / f'{key}.mp3'
+    path = OUT / f'{clip}.mp3'
     path.parent.mkdir(parents=True, exist_ok=True)
     # citit rar și grav, cu ecou de încăpere goală; dedesubt, abia auzită,
     # aceeași voce cu o octavă mai jos, puțin în urmă
@@ -50,9 +61,9 @@ def record(job):
          '-b:a', '48k', str(path)], input=pcm, check=True)
 
 
-jobs = [(s['id'], key, text) for s in stories if not only or s['id'] in only for key, text in s['lines'].items()]
+jobs = [(clip, text) for clip, text in lines.items() if not only or clip.split('/')[0] in only]
 with ThreadPoolExecutor(3) as pool:
     list(pool.map(record, jobs))
-clips = sorted(str(p.relative_to(OUT).with_suffix('')) for p in OUT.glob('*/*.mp3'))
+clips = sorted(str(p.relative_to(OUT).with_suffix('')) for p in OUT.rglob('*.mp3'))
 (OUT / 'manifest.json').write_text(json.dumps(clips, indent=0) + '\n')
 print(len(jobs), 'înregistrate,', len(clips), 'în total')

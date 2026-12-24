@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="shared/base.css">
 <style>
 .game { border: 2px solid var(--red); background-color: var(--paper); color: inherit; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; text-align: left; text-decoration: none; }
-.next { border: 2px dashed var(--quiet); padding: 18px; color: var(--quiet); }
 </style>
 </head>
 <body>
@@ -24,7 +23,10 @@
       <span data-figure="killer-priveghi"></span>
       <span class="stack"><h2>Mafia</h2><span>Cineva dintre voi minte. De la 4 la 16 jucători, cu povestitor.</span></span>
     </a>
-    <div class="next">Următorul joc se coase încă.</div>
+    <a class="game" href="impostor/">
+      <span data-figure="mask"></span>
+      <span class="stack"><h2>Impostorul</h2><span>Toți știu cuvântul, în afară de unul. De la 3 la 16 jucători, runde de 5 minute.</span></span>
+    </a>
     <form class="stack push" id="join">
       <label for="code">Ai primit un cod?</label>
       <div class="row"><input class="code" id="code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="main">Intră</button></div>
@@ -34,12 +36,13 @@
 </main>
 <script type="module">
 import { band, figure } from './shared/stitch.js';
+import { gameOf } from './shared/games.js';
 document.querySelectorAll('[data-band]').forEach((el) => { el.outerHTML = band(0.25); });
 document.querySelectorAll('[data-figure]').forEach((el) => { el.innerHTML = figure(el.dataset.figure, { px: 5 }); });
 document.getElementById('join').addEventListener('submit', (e) => {
   e.preventDefault();
   const code = document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length === 5) location.href = `mafia/#${code}`;
+  if (code.length === 5) location.href = `${gameOf(code)}/#${code}`;
   else document.getElementById('code').focus();
 });
 navigator.serviceWorker?.register('sw.js');
