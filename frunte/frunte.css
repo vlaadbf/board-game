@@ -1,0 +1,42 @@
+.title .stitch { height: auto; }
+.cats { display: flex; flex-direction: column; gap: 10px; }
+.cat { justify-content: flex-start; gap: 18px; padding: 10px 16px; border: 2px dashed var(--quiet); text-align: left; font-weight: 500; line-height: 1.25; }
+.cat .stitch { width: 46px; height: 50px; flex: none; }
+.cat b { font-size: 22px; }
+.cat[aria-pressed=true] { border: 2px solid var(--red); background: var(--paper); box-shadow: inset 6px 0 var(--red); }
+
+.score { min-width: 28px; text-align: right; font-size: 24px; }
+.names .score { margin-left: auto; }
+.teams li { gap: 10px; }
+.teams input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; background: none; }
+.teams li button { margin-left: 0; }
+.setting + .note { margin-top: 12px; }
+.start { position: sticky; bottom: 0; z-index: 1; padding: 12px 24px max(12px, env(safe-area-inset-bottom)); background: var(--cloth); }
+.start button { width: 100%; }
+
+.results li { padding: 0; }
+.names.results button { flex: 1; margin: 0; padding: 0; min-height: 52px; justify-content: space-between; gap: 12px; font-size: 21px; text-align: left; text-decoration: none; }
+.results button span:last-child { font-size: 17px; font-weight: 500; }
+.results [aria-pressed=false] { color: var(--quiet); }
+.results [aria-pressed=true] span:last-child { color: #e2474f; font-weight: 800; }
+
+/* Ecranul de pe frunte acoperă tot. */
+.staged { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage {
+  --w: 100vw; --h: 100dvh;
+  position: fixed; z-index: 2; left: 50%; top: 50%; width: var(--w); height: var(--h); transform: translate(-50%, -50%);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--night); color: #fff;
+  padding: max(14px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+}
+/* telefonul e pe lat, dar pagina a rămas în picioare (rotirea e blocată) */
+@media (orientation: portrait) {
+  .stage.sideways { --w: 100dvh; --h: 100vw; transform: translate(-50%, -50%) rotate(var(--turn)); padding: 14px 60px; }
+}
+.stage.ok { background: var(--ink); color: #0b0203; }
+.stage.pass { background: var(--blood); }
+.bar { display: flex; justify-content: space-between; font-size: 34px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.word { grid-row: 2; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.word span { flex: none; width: max-content; max-width: 100%; text-wrap: balance; font-weight: 800; line-height: 1; text-align: center; }
+.foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.foot .main, .foot .second { min-height: 72px; font-size: 24px; }
+.halt { grid-column: 1 / -1; justify-self: center; min-height: 44px; font-size: 17px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }

@@ -7,13 +7,15 @@ import qrcode from './vendor/qrcode.mjs';
 import { say, stop, unlock, useVoice } from './narrator.js';
 import { ambience } from './ambience.js';
 import { codeFor, gameOf } from './games.js';
+import { button, esc } from './html.js';
+
+export * from './html.js';
 
 const app = document.getElementById('app');
 const KEEP_MS = 12 * 3600 * 1000;
 
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => (v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k));
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const many = (n, one, more) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 const clock = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -50,15 +52,11 @@ function draw(html, dark = false) {
   app.innerHTML = html;
   if (active) app.querySelector(`[data-key="${CSS.escape(active)}"]`)?.focus({ preventScroll: true });
 }
-export const button = (act, text, { cls = 'main', arg = '', disabled = false } = {}) =>
-  `<button class="${cls}" data-act="${act}" data-arg="${esc(arg)}" data-key="${act}${esc(arg)}" ${disabled ? 'disabled' : ''}>${text}</button>`;
 const fray = () => (view && g.fray ? g.fray(view) : 0.1);
 export const frame = (inner) => `${band(fray())}<div class="sheet">${inner}</div>${band(fray())}`;
 export const person = (id) => view.players.find((p) => p.id === id);
 export const isHost = () => !!game;
 export const hostBar = (...items) => (isHost() ? `<div class="push host">${items.join('')}</div>` : '<p class="push quiet">Gazda merge mai departe când sunteți gata.</p>');
-// „s-au” nu se rupe la capăt de rând
-export const taleText = (text) => `<p class="tale">${text.replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</p>`;
 
 function welcome() {
   const linked = cleanCode(location.hash.slice(1));
@@ -111,10 +109,6 @@ export function lobby({ guest, rules }) {
       ${noVoice ? '<p role="status">Telefonul acesta nu are voce în română. Replicile apar scrise pe ecran.</p>' : ''}</div>
     <div class="push stack">${button('start', need > 0 ? `Mai e nevoie de ${many(need, 'jucător', 'jucători')}` : 'Începe jocul', { disabled: need > 0 })}</div>`);
 }
-export const stepper = (act, label, value, less, more) =>
-  `<div class="setting"><span>${label}</span><span class="step"><button data-act="${act}" data-arg="-1" data-key="${act}-1" aria-label="${less}">−</button><output>${value}</output><button data-act="${act}" data-arg="1" data-key="${act}1" aria-label="${more}">+</button></span></div>`;
-export const toggle = (arg, label, on, yes, no) =>
-  `<div class="setting"><span>${label}</span><button class="switch" data-act="toggle" data-arg="${arg}" data-key="toggle${arg}" aria-pressed="${on}">${on ? yes : no}</button></div>`;
 
 export function render() {
   if (!view) return;

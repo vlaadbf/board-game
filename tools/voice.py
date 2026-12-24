@@ -1,13 +1,14 @@
-"""Înregistrează replicile povestitorului în mafia/audio/ sau impostor/audio/.
+"""Înregistrează replicile povestitorului în folderul audio/ al unui joc.
 
 Nevoie de: node, ffmpeg, `pip install piper-tts` și modelul ro_RO-mihai-medium
 (huggingface.co/rhasspy/piper-voices, set de date CC0).
 
   python tools/voice.py ro_RO-mihai-medium.onnx mafia [id-poveste ...]
   python tools/voice.py ro_RO-mihai-medium.onnx impostor
+  python tools/voice.py ro_RO-mihai-medium.onnx frunte
 
 Fără id-uri le reface pe toate. De rulat după orice schimbare în
-mafia/stories.js sau impostor/lines.js.
+mafia/stories.js, impostor/lines.js sau frunte/lines.js.
 """
 import json
 import re
@@ -36,7 +37,7 @@ def exported(path, name):
 if GAME == 'mafia':
     lines = {f"{s['id']}/{key}": text for s in exported('mafia/stories.js', 'STORIES') for key, text in s['lines'].items()}
 else:
-    lines = exported('impostor/lines.js', 'LINES')
+    lines = exported(f'{GAME}/lines.js', 'LINES')
 only = set(sys.argv[3:])
 
 
