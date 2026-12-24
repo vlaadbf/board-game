@@ -1,23 +1,30 @@
 import { band, figure, word } from '../shared/stitch.js';
 import { button, esc, stepper, taleText, toggle } from '../shared/html.js';
+import { isMuted, muteText, setMuted } from '../shared/mute.js';
 import { say, stop, unlock, useVoice } from '../shared/narrator.js';
+import { wakeSounds } from '../shared/notes.js';
 import { count, draw, mood, points, Tilt, upOf } from './engine.js';
 import { LINES } from './lines.js';
-import { play, wakeSounds } from './sounds.js';
+import { play } from './sounds.js';
 import { CATEGORIES } from './words.js';
 
 const app = document.getElementById('app');
 const KEY = 'frunte.state';
-const MAX_TEAMS = 8;
+const MAX_PEOPLE = 16;
 
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
 }
 // ce rămâne de la o rundă la alta și după ce închizi jocul
 const state = {
-  teams: [{ name: 'Echipa 1', score: 0 }, { name: 'Echipa 2', score: 0 }],
+  people: [{ name: '', score: 0 }, { name: '', score: 0 }],
   turn: 0, category: CATEGORIES[0].id, seconds: 60, tilt: true, voice: true, seen: {}, ...load(),
 };
+// de pe vremea când se juca pe echipe
+if (state.teams) {
+  state.people = state.teams.map((t) => ({ ...t, name: /^Echipa \d+$/.test(t.name) ? '' : t.name }));
+  delete state.teams;
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* navigare privată */ } };
 
 let phase = 'setup'; // setup, ready, count, play, end
@@ -31,7 +38,8 @@ let timers = [];
 let wake = null;
 
 const category = () => CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
-const team = () => state.teams[state.turn] || state.teams[0];
+const person = () => state.people[state.turn] || state.people[0];
+const nameOf = (p) => p.name.trim() || `Jucătorul ${state.people.indexOf(p) + 1}`;
 const words = (n) => count(n, 'cuvânt', 'cuvinte');
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const quiet = () => { timers.forEach(clearTimeout); timers = []; };
@@ -39,26 +47,26 @@ const pickLine = (kind) => {
   const keys = Object.keys(LINES).filter((k) => k.replace(/\d+$/, '') === kind);
   return keys[Math.floor(Math.random() * keys.length)];
 };
-const speak = (key) => { if (state.voice) say(key, LINES[key]); };
+const speak = (key) => { if (state.voice && !isMuted()) say(key, LINES[key]); };
 
 // --- ecrane
 
-const frame = (inner) => `${band(0.1)}<div class="sheet">${inner}</div>${band(0.1)}`;
+const frame = (inner) => `<div class="top"><span></span>${button('mute', muteText(), { cls: '' })}</div>${band(0.1)}<div class="sheet">${inner}</div>${band(0.1)}`;
 
 function setup() {
-  const scored = state.teams.some((t) => t.score);
+  const scored = state.people.some((p) => p.score);
   return `${frame(`
     <div class="title">${word('PE FRUNTE', { px: 5.2 })}</div>
     <p class="tale">Ții telefonul la frunte. Ceilalți văd cuvântul și îl explică sau îl mimează, tu ghicești.</p>
-    <div class="stack"><h2><span data-now>${esc(team().name)}</span>, alege o categorie</h2>
+    <div class="stack"><h2><span data-now>${esc(nameOf(person()))}</span>, alege o categorie</h2>
       <div class="cats">${CATEGORIES.map((c) => `<button class="cat" data-act="category" data-arg="${c.id}" data-key="category${c.id}" aria-pressed="${c.id === category().id}">
         ${figure(c.figure, { px: 2.6 })}<span><b>${c.name}</b><br>${words(c.words.length)}</span></button>`).join('')}</div></div>
     <div class="stack"><h2>Cine joacă</h2>
-      <ul class="names teams">${state.teams.map((t, i) => `<li>
-        <input type="text" maxlength="14" value="${esc(t.name)}" data-team="${i}" data-key="team${i}" aria-label="Numele ${i + 1}" autocomplete="off">
-        <b class="score" aria-label="puncte">${t.score}</b>
-        ${state.teams.length > 1 ? `<button data-act="remove" data-arg="${i}" data-key="remove${i}" aria-label="Scoate ${esc(t.name)}">Scoate</button>` : ''}</li>`).join('')}</ul>
-      ${state.teams.length < MAX_TEAMS ? button('add', 'Adaugă pe cineva', { cls: 'second' }) : ''}
+      <ul class="names people">${state.people.map((p, i) => `<li>
+        <input type="text" maxlength="14" value="${esc(p.name)}" placeholder="${esc(nameOf(p))}" data-person="${i}" data-key="person${i}" aria-label="Numele ${i + 1}" autocomplete="off">
+        <b class="score" aria-label="puncte">${p.score}</b>
+        ${state.people.length > 1 ? `<button data-act="remove" data-arg="${i}" data-key="remove${i}" aria-label="Scoate ${esc(nameOf(p))}">Scoate</button>` : ''}</li>`).join('')}</ul>
+      ${state.people.length < MAX_PEOPLE ? button('add', 'Adaugă pe cineva', { cls: 'second' }) : ''}
       ${scored ? button('clear', 'Șterge punctele', { cls: 'second' }) : ''}</div>
     <div><h2>Regulile</h2>
       ${stepper('seconds', 'Secunde pe rundă', state.seconds, 'Mai puține secunde', 'Mai multe secunde')}
@@ -66,7 +74,7 @@ function setup() {
       ${toggle('voice', 'Povestitorul', state.voice, 'Pornit', 'Oprit')}
       <p class="quiet note">${state.tilt ? 'Ai ghicit: apleci ecranul spre podea. Pas: îl dai pe spate, spre tavan.' : 'Cineva de lângă tine apasă „Corect” sau „Pas”.'}</p></div>
     <a class="button quiet" href="../">Toate jocurile</a>`)}
-    <div class="start">${button('start', `Începe:&nbsp;<span data-now>${esc(team().name)}</span>`)}</div>`;
+    <div class="start">${button('start', `Începe:&nbsp;<span data-now>${esc(nameOf(person()))}</span>`)}</div>`;
 }
 
 function ready() {
@@ -93,14 +101,14 @@ function playing() {
 
 function end() {
   const n = points(round.results);
-  const nextName = state.teams[(state.turn + 1) % state.teams.length].name;
-  const ranked = [...state.teams].sort((a, b) => b.score - a.score);
+  const nextName = nameOf(state.people[(state.turn + 1) % state.people.length]);
+  const ranked = [...state.people].sort((a, b) => b.score - a.score);
   return frame(`<h1>${n ? `${words(n)} ${n === 1 ? 'ghicit' : 'ghicite'}` : 'Niciun cuvânt ghicit'}</h1>
     ${taleText(LINES[line])}
-    ${round.results.length ? `<div><h2>${esc(team().name)}</h2><p class="quiet">Dacă s-a notat greșit, atinge cuvântul.</p>
+    ${round.results.length ? `<div><h2>${esc(nameOf(person()))}</h2><p class="quiet">Dacă s-a notat greșit, atinge cuvântul.</p>
       <ul class="names results">${round.results.map((r, i) => `<li><button data-act="fix" data-arg="${i}" data-key="fix${i}" aria-pressed="${r.ok}"><span>${esc(r.word)}</span><span>${r.ok ? 'corect' : r.late ? 'fără timp' : 'pas'}</span></button></li>`).join('')}</ul></div>` : ''}
-    ${state.teams.length > 1 ? `<div><h2>Puncte</h2><ul class="names">${ranked.map((t) => `<li><span>${esc(t.name)}</span><b class="score">${t.score}</b></li>`).join('')}</ul></div>` : ''}
-    <div class="push stack">${button('next', state.teams.length > 1 ? `Urmează: ${esc(nextName)}` : 'Încă o rundă')}</div>`);
+    ${state.people.length > 1 ? `<div><h2>Puncte</h2><ul class="names">${ranked.map((p) => `<li><span>${esc(nameOf(p))}</span><b class="score">${p.score}</b></li>`).join('')}</ul></div>` : ''}
+    <div class="push stack">${button('next', state.people.length > 1 ? `Urmează: ${esc(nextName)}` : 'Încă o rundă')}</div>`);
 }
 
 function render() {
@@ -185,7 +193,6 @@ let starting = false;
 async function start() {
   if (starting) return;
   starting = true;
-  state.teams.forEach((t, i) => { t.name = t.name.trim() || `Echipa ${i + 1}`; });
   const sensor = state.tilt ? askSensor() : false; // înainte de orice altă așteptare
   try { unlock(); wakeSounds(); } catch { /* fără sunet, dar runda pornește */ }
   byTilt = await sensor;
@@ -244,7 +251,7 @@ function give(answer) {
   if (phase !== 'play' || round.answer) return;
   const ok = answer === 'ok';
   round.results.push({ word: round.word, ok });
-  if (ok) team().score++;
+  if (ok) person().score++;
   round.answer = answer;
   round.answeredAt = Date.now();
   save();
@@ -287,22 +294,22 @@ document.fonts?.ready.then(fit);
 const actions = {
   category(id) { state.category = id; save(); render(); },
   add() {
-    let n = state.teams.length + 1;
-    while (state.teams.some((t) => t.name === `Echipa ${n}`)) n++;
-    state.teams.push({ name: `Echipa ${n}`, score: 0 });
+    state.people.push({ name: '', score: 0 });
     save();
     render();
+    app.querySelector('.people li:last-child input').focus();
   },
   remove(i) {
-    state.teams.splice(Number(i), 1);
+    state.people.splice(Number(i), 1);
     if (state.turn > i) state.turn--;
-    state.turn %= state.teams.length;
+    state.turn %= state.people.length;
     save();
     render();
   },
-  clear() { state.teams.forEach((t) => { t.score = 0; }); save(); render(); },
+  clear() { state.people.forEach((p) => { p.score = 0; }); save(); render(); },
   seconds(d) { state.seconds = Math.min(180, Math.max(30, state.seconds + d * 15)); save(); render(); },
   toggle(key) { state[key] = !state[key]; save(); render(); },
+  mute() { setMuted(!isMuted()); if (isMuted()) stop(); render(); },
   start,
   go: countdown,
   quit() {
@@ -318,14 +325,14 @@ const actions = {
   fix(i) {
     const r = round.results[i];
     r.ok = !r.ok;
-    team().score += r.ok ? 1 : -1;
+    person().score += r.ok ? 1 : -1;
     save();
     render();
   },
   next() {
     quiet();
     stop();
-    state.turn = (state.turn + 1) % state.teams.length;
+    state.turn = (state.turn + 1) % state.people.length;
     save();
     go('setup');
   },
@@ -335,12 +342,12 @@ app.addEventListener('click', (e) => {
   if (el && !el.disabled) actions[el.dataset.act](el.dataset.arg);
 });
 app.addEventListener('input', (e) => {
-  const i = e.target.dataset.team;
+  const i = e.target.dataset.person;
   if (i == null) return;
-  state.teams[i].name = e.target.value;
+  state.people[i].name = e.target.value;
   save();
   // fără redesenare, ca tastatura să rămână deschisă
-  app.querySelectorAll('[data-now]').forEach((el) => { el.textContent = team().name; });
+  app.querySelectorAll('[data-now]').forEach((el) => { el.textContent = nameOf(person()); });
 });
 
 useVoice(new URL('./audio/', import.meta.url));

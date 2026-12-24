@@ -40,3 +40,4 @@
 .names .gone { color: var(--quiet); text-decoration: line-through; }
 .fate h1 { font-size: 50px; }
 .fate { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; border: 2px solid currentColor; padding: 16px; }
+@media (max-width: 389px) { .top { padding-left: 16px; } .top button { padding: 4px 5px; font-size: 15px; } .top span:first-child { font-size: 15px; } }

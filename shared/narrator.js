@@ -21,6 +21,7 @@ export function useVoice(dir) {
 
 // Telefoanele dau voie sunetului doar după o atingere, deci se cheamă din click.
 export function unlock() {
+  audio.onended = null;
   audio.src = SILENCE;
   audio.play().catch(() => {});
   if (globalThis.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
@@ -31,19 +32,26 @@ globalThis.speechSynthesis?.getVoices(); // unele browsere încarcă vocile abia
 
 export function stop() {
   token++;
+  audio.onended = null;
   audio.pause();
   globalThis.speechSynthesis?.cancel();
 }
 
+// `clip` e o înregistrare sau mai multe, redate una după alta.
 // Întoarce 'played', 'blocked' (trebuie o atingere) sau 'silent' (nu există voce).
 export async function say(clip, text) {
   stop();
   const mine = token;
   await ready;
   if (mine !== token) return 'played';
-  if (clips.has(clip)) {
-    audio.src = new URL(`${clip}.mp3`, folder).href;
-    try { await audio.play(); return 'played'; } catch (e) {
+  const queue = [clip].flat();
+  if (queue.every((c) => clips.has(c))) {
+    const play = () => {
+      audio.src = new URL(`${queue.shift()}.mp3`, folder).href;
+      return audio.play();
+    };
+    audio.onended = () => { if (queue.length) play().catch(() => {}); };
+    try { await play(); return 'played'; } catch (e) {
       if (e.name === 'NotAllowedError') return 'blocked';
       if (e.name === 'AbortError') return 'played';
     }
