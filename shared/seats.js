@@ -33,6 +33,7 @@ export class Seats {
   }
 
   get rev() { return this.s.rev; }
+  get max() { return MAX_PLAYERS; } // un joc poate cere mai puțini
   get players() { return this.s.players; }
   player(id) { return this.s.players.find((p) => p.id === id); }
   changed() { this.s.rev++; this.onChange(); }
@@ -58,7 +59,7 @@ export class Seats {
   refusal({ pid }) {
     if (this.player(pid)) return 'taken';
     if (this.s.phase !== 'lobby') return 'started';
-    if (this.s.players.length >= MAX_PLAYERS) return 'full';
+    if (this.s.players.length >= this.max) return 'full';
     return null;
   }
   seen(id) {

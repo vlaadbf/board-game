@@ -6,6 +6,7 @@ import { cleanCode, hostRoom, joinRoom, loadIdentity } from './net.js';
 import qrcode from './vendor/qrcode.mjs';
 import { say, stop, unlock, useVoice } from './narrator.js';
 import { ambience } from './ambience.js';
+import { isMuted, muteText, setMuted } from './mute.js';
 import { codeFor, gameOf } from './games.js';
 import { button, esc } from './html.js';
 
@@ -36,7 +37,6 @@ let peeking = false;
 let spoken = 0;
 let needsTap = false;
 let noVoice = false;
-let muted = false;
 let shown = '';
 let wake = null;
 
@@ -113,14 +113,13 @@ export function lobby({ guest, rules }) {
 export function render() {
   if (!view) return;
   const inGame = view.phase !== 'lobby';
-  const speaks = isHost() || !view.settings.together;
   const top = `<div class="top"><span>${inGame ? esc(code) : ''}</span><span>
     ${inGame && g.canPeek(view) ? button('peek', 'Cartea mea', { cls: '' }) : ''}
-    ${speaks ? button('mute', muted ? 'Pornește vocea' : 'Oprește vocea', { cls: '' }) : ''}
+    ${speaks() || g.sound ? button('mute', muteText(), { cls: '' }) : ''}
     ${button('leave', 'Ieși', { cls: '' })}</span></div>`;
   const silent = !isHost() && room?.hostSilentFor?.() > 15000;
   const warn = !online ? 'Fără internet. Încerc să mă reconectez.' : silent ? 'Telefonul gazdei nu răspunde. Să țină jocul deschis pe ecran.' : '';
-  const tap = needsTap && speaks && !muted && view.narr ? `<div class="sheet" style="flex:none;padding-bottom:0">${button('speak', 'Atinge ca să auzi povestitorul')}</div>` : '';
+  const tap = needsTap && speaking() && view.narr ? `<div class="sheet" style="flex:none;padding-bottom:0">${button('speak', 'Atinge ca să auzi povestitorul')}</div>` : '';
   const body = peeking ? frame(`${card(true, 'unpeek')}<div class="push stack">${button('unpeek', 'Ascunde cartea')}</div>`) : g.screen(view);
   draw(`${top}${warn ? `<div class="warn" role="status">${warn}</div>` : ''}${tap}${body}`, !!g.dark?.(view));
   tickClock();
@@ -137,7 +136,9 @@ function tickClock() {
 
 // --- starea nouă de la gazdă
 
-const speaking = () => (isHost() || !view.settings.together) && !muted;
+// `narr.mine` e o replică doar pentru telefonul acesta
+const speaks = () => isHost() || !view.settings.together || view.narr?.mine;
+const speaking = () => speaks() && !isMuted();
 function setAmbience() {
   const phase = view && speaking() ? view.phase : null;
   ambience(phase, g.sounds[phase]);
@@ -163,6 +164,7 @@ function onView(next) {
     scrollTo(0, 0);
   }
   if (was && g.buzz(next, was)) navigator.vibrate?.(200);
+  g.sound?.(next, was);
   render();
   setAmbience();
   const no = next.narr?.no || 0;
@@ -219,6 +221,7 @@ async function joinTable(name, to) {
 
 function leave(why = '') {
   stop();
+  g.sound?.(null, view);
   ambience(null);
   room?.close?.();
   if (game) save(HOST_KEY, null);
@@ -244,8 +247,9 @@ const actions = {
   pick(target) { foresee({ pick: target }); act('pick', { target }); render(); },
   lock() { foresee({ locked: true }); act('lock'); render(); },
   speak() { unlock(); needsTap = false; render(); narrate(); },
-  mute() { muted = !muted; save(`${g.id}.muted`, muted); if (muted) stop(); else { unlock(); narrate(); } setAmbience(); render(); },
+  mute() { setMuted(!isMuted()); if (isMuted()) stop(); else { unlock(); narrate(); } setAmbience(); render(); },
   async voice() {
+    if (isMuted()) { setMuted(false); setAmbience(); } // cine vrea să asculte vrea sunet
     noVoice = (await say(...g.line(view, 'intro'))) === 'silent';
     render();
   },
@@ -301,7 +305,6 @@ export async function openGame(def) {
   g = def;
   HOST_KEY = `${g.id}.host`;
   JOIN_KEY = `${g.id}.join`;
-  muted = load(`${g.id}.muted`) === true;
   Object.assign(actions, g.actions);
   useVoice(g.voice);
   const linked = cleanCode(location.hash.slice(1));
