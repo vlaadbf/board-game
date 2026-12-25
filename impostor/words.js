@@ -1,5 +1,5 @@
-// Cuvintele secrete, pe categorii. Impostorul caută apoi cuvântul printre
-// altele din aceeași categorie, deci fiecare are nevoie de cel puțin 8.
+// Cuvintele secrete, pe categorii. Alte denumiri acceptate la ghicit stau în
+// guess.js.
 export const CATEGORIES = [
   { id: 'groaza', name: 'De groază', words: ['Strigoi', 'Cimitir', 'Vrăjitoare', 'Fantomă', 'Sicriu', 'Vârcolac', 'Schelet', 'Mumie', 'Păpușă', 'Oglindă', 'Pivniță', 'Lună plină', 'Liliac', 'Blestem', 'Coșmar', 'Clovn', 'Castel', 'Corb', 'Gropar', 'Exorcist'] },
   { id: 'craciun', name: 'De Crăciun', words: ['Colind', 'Brad', 'Sorcovă', 'Cozonac', 'Sarmale', 'Sanie', 'Moș Crăciun', 'Ren', 'Globuri', 'Ghirlandă', 'Om de zăpadă', 'Capra', 'Cadou', 'Vin fiert', 'Piftie', 'Artificii', 'Vâsc', 'Iesle', 'Instalație', 'Plugușor'] },

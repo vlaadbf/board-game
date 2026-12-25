@@ -1,6 +1,6 @@
 import { figure } from '../shared/stitch.js';
-import { act, button, card, cardOpen, esc, frame, game, hostBar, isHost, lobby, many, openGame, person, stepper, taleText, toggle, view } from '../shared/table.js';
-import { autoImpostors, Game, maxImpostors, MIN_PLAYERS } from './engine.js';
+import { act, actions, button, card, cardOpen, esc, frame, game, hostBar, isHost, lobby, many, openGame, person, stepper, taleText, toggle, view } from '../shared/table.js';
+import { autoImpostors, Game, GUESS_MAX, maxImpostors, MIN_PLAYERS } from './engine.js';
 import { LINES } from './lines.js';
 import { CATEGORIES } from './words.js';
 
@@ -60,14 +60,19 @@ function vote() {
 }
 
 function guess() {
-  const { me, last, options } = view;
+  const { me, last } = view;
   const caught = esc(person(last.out).name);
   if (last.out !== me.id) {
     return frame(`${figure('mask', { px: 8 })}<h1>${caught} purta masca.</h1>${tale()}<p>Mai are o șansă să ghicească: <b data-clock></b>. Nu spuneți nimic.</p>`);
   }
-  return frame(`<h1>Te-au prins. Care era cuvântul?</h1><p>Dacă îl nimerești, câștigi. Mai ai <b data-clock></b>.</p>
-    <div class="words">${options.map((w) => `<button class="word" data-act="pick" data-arg="${esc(w)}" data-key="pick${esc(w)}" aria-pressed="${me.pick === w}" ${me.locked ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
-    <div class="push stack">${button('lock', me.pick ? `Spun: ${esc(me.pick)}` : 'Alege un cuvânt', { disabled: !me.pick || me.locked })}</div>`);
+  return frame(`<h1>Te-au prins. Care era cuvântul?</h1><p>Dacă îl știi, scrie-l și câștigi. Mai ai <b data-clock></b>.</p>
+    ${me.category ? `<p>Categoria: <b>${esc(me.category)}</b></p>` : ''}
+    <form class="stack" data-act="guess">
+      <label for="guess">Cuvântul</label>
+      <input id="guess" name="guess" type="text" data-key="guess" data-input="draft" maxlength="${GUESS_MAX}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${me.locked ? 'disabled' : ''}>
+      <p class="quiet">Merge și fără diacritice, la plural sau cu o mică greșeală.</p>
+      <button class="main" ${me.locked ? 'disabled' : ''}>Acesta e cuvântul</button>
+    </form>`);
 }
 
 function scores() {
@@ -83,8 +88,8 @@ function result() {
   const title = { found: 'Impostorul a pierdut', stolen: 'Impostorul a ghicit', escaped: 'Impostorul a scăpat', tie: 'Impostorul a scăpat' }[last.how];
   const out = person(last.out);
   const why = {
-    found: last.guess ? `A fost prins și a spus „${esc(last.guess)}”.` : 'A fost prins și nu a spus niciun cuvânt.',
-    stolen: 'A fost prins, dar a nimerit cuvântul.',
+    found: last.guess ? `A fost prins și a scris „${esc(last.guess)}”.` : 'A fost prins și nu a scris niciun cuvânt.',
+    stolen: `A fost prins, dar a scris „${esc(last.guess || '')}”.`,
     escaped: `Ați ales pe altcineva: ${out ? esc(out.name) : ''}.`,
     tie: 'Voturile au ieșit la egalitate.',
   }[last.how];
@@ -140,6 +145,13 @@ openGame({
   buzz: (v, was) => (myTurn(v) && !myTurn(was)) || (v.phase !== was.phase && ['vote', 'guess'].includes(v.phase)),
   actions: {
     said() { act('said'); },
+    draft(target) { act('pick', { target }); },
+    guess(_, form) {
+      const target = form.elements.guess.value.trim();
+      if (!target) { form.elements.guess.focus(); return; }
+      act('pick', { target });
+      actions.lock();
+    },
     lobby() { game.toLobby(); },
     clear() { game.clearScores(); },
     toggle(key) { set({ [key]: !view.settings[key] }); },

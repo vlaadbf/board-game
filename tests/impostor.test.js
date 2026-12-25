@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { autoImpostors, Game, GUESSES, maxImpostors } from '../impostor/engine.js';
+import { autoImpostors, Game, maxImpostors } from '../impostor/engine.js';
+import { sameWord } from '../impostor/guess.js';
 import { LINES } from '../impostor/lines.js';
 import { CATEGORIES } from '../impostor/words.js';
 import { codeFor, gameOf } from '../shared/games.js';
@@ -75,12 +76,10 @@ test('prins: ghicește și câștigă, sau greșește și pierde', () => {
     h.allVote(fake);
     assert.equal(h.g.s.phase, 'guess');
     const mine = h.g.viewFor(fake);
-    assert.equal(mine.options.length, GUESSES);
-    assert.ok(mine.options.includes(h.g.s.word));
-    assert.deepEqual(h.g.viewFor(h.honest()[0]).options, []);
+    assert.ok(!JSON.stringify(mine).includes(h.g.s.word));
     assert.equal(mine.me.word, null);
     h.do(h.honest()[0], 'pick', h.g.s.word); // altcineva nu poate ghici în locul lui
-    h.choose(fake, right ? h.g.s.word : h.g.s.options.find((w) => w !== h.g.s.word));
+    h.choose(fake, right ? ` ${h.g.s.word.toLowerCase()} ` : 'habar n-am');
     assert.equal(h.g.s.last.how, right ? 'stolen' : 'found');
     assert.equal(h.g.player(fake).score, right ? 2 : 0);
     assert.ok(h.honest().every((id) => h.g.player(id).score === 1));
@@ -154,7 +153,6 @@ test('codul mesei spune la ce joc duce', () => {
 
 test('cuvinte și replici în regulă', () => {
   for (const c of CATEGORIES) {
-    assert.ok(c.words.length >= GUESSES);
     assert.equal(new Set(c.words).size, c.words.length);
   }
   assert.doesNotMatch(JSON.stringify([CATEGORIES, LINES]), /[şţŞŢ]/);
@@ -162,4 +160,31 @@ test('cuvinte și replici în regulă', () => {
   const clips = JSON.parse(readFileSync(new URL('../impostor/audio/manifest.json', import.meta.url)));
   assert.deepEqual(clips, Object.keys(LINES).sort());
   for (const c of clips) assert.ok(existsSync(new URL(`../impostor/audio/${c}.mp3`, import.meta.url)));
+});
+
+test('răspunsul aproape identic trece, alt cuvânt nu', () => {
+  const yes = {
+    'Zacuscă': ['zacusca', 'ZACUSCĂ', 'zacuscă.', 'zacusta'], Strigoi: ['strigoiul', 'strigoii', 'un strigoi', 'strgoi'], Lup: ['lupul', 'lupi', 'lupii'],
+    'Școală': ['școli', 'scoala', 'școlile'], Brad: ['brazi', 'bradul'], Urs: ['urșii', 'ursul'], Vulpe: ['vulpea', 'vlupe'], Cheie: ['chei', 'cheia'],
+    Cafea: ['cafele', 'cafeaua'], 'Om de zăpadă': ['omul de zapada', 'om zapada'], Popcorn: ['pop corn'], 'Făt-Frumos': ['fat frumos', 'fatfrumos'],
+    Pizza: ['piza'], 'Transfăgărășan': ['transfagarasanul', 'transfagaran'], 'Castelul Bran': ['bran'], Ie: ['ia'], Frankenstein: ['frankenstain'], 'Oglindă': ['oglinzi'],
+  };
+  const no = {
+    'Barză': ['varza', 'rata'], Lup: ['lac', 'l', ''], Bec: ['berbec'], Castel: ['castelul bran'], Cafea: ['cafenea', 'ceai'], Hotel: ['motel'],
+    'Castelul Bran': ['castel'], 'Vin fiert': ['vin'], Urs: ['lup urs vulpe'], Strigoi: ['?!', 'vampir'], Corb: ['cort'], 'Scară': ['seara'],
+  };
+  for (const [word, list] of Object.entries(yes)) for (const g of list) assert.ok(sameWord(g, word), `${g} = ${word}`);
+  for (const [word, list] of Object.entries(no)) for (const g of list) assert.ok(!sameWord(g, word), `${g} ≠ ${word}`);
+  const bare = (w) => w.normalize('NFD').replace(/\p{M}/gu, '');
+  const all = CATEGORIES.flatMap((c) => c.words);
+  for (const a of all) for (const b of all) assert.equal(sameWord(a, b), bare(a) === bare(b), `${a} / ${b}`);
+});
+
+test('ce era scris când a expirat timpul contează', () => {
+  const h = table(4);
+  h.toVote();
+  h.allVote(h.fake());
+  h.do(h.fake(), 'pick', h.g.s.word);
+  h.wait(61000);
+  assert.equal(h.g.s.last.how, 'stolen');
 });

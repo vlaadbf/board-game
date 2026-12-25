@@ -48,9 +48,15 @@ function draw(html, dark = false) {
   if (html === shown) return;
   // păstrează cursorul și poziția paginii între două desenări
   const active = document.activeElement?.dataset?.key;
+  const typed = [...app.querySelectorAll('input[data-key]')].map((el) => [el.dataset.key, el.value, el.selectionStart, el.selectionEnd]);
   shown = html;
   app.innerHTML = html;
-  if (active) app.querySelector(`[data-key="${CSS.escape(active)}"]`)?.focus({ preventScroll: true });
+  const find = (key) => app.querySelector(`[data-key="${CSS.escape(key)}"]`);
+  if (active) find(active)?.focus({ preventScroll: true });
+  for (const [key, value, from, to] of typed) {
+    const el = find(key);
+    if (el) { el.value = value; el.setSelectionRange(from, to); }
+  }
 }
 const fray = () => (view && g.fray ? g.fray(view) : 0.1);
 export const frame = (inner) => `${band(fray())}<div class="sheet">${inner}</div>${band(fray())}`;
@@ -239,7 +245,7 @@ export const act = (type, data = {}) => (game ? game.act(identity.pid, [{ seq: +
 // arată alegerea pe loc, fără să aștepte drumul până la gazdă
 function foresee(me) { if (!game) view = { ...view, me: { ...view.me, ...me } }; }
 
-const actions = {
+export const actions = {
   flip() { cardOpen = !cardOpen; render(); },
   ready() { cardOpen = false; act('ready'); render(); },
   peek() { peeking = true; render(); },
@@ -279,10 +285,13 @@ const actions = {
 
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
-  if (el && !el.disabled) actions[el.dataset.act](el.dataset.arg);
+  if (el && el.tagName !== 'FORM' && !el.disabled) actions[el.dataset.act](el.dataset.arg);
 });
+// un câmp cu data-input trimite ce s-a scris pe măsură ce se scrie
+app.addEventListener('input', (e) => { const name = e.target.dataset.input; if (name) actions[name](e.target.value); });
 app.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (e.target.dataset.act) { actions[e.target.dataset.act]('', e.target); return; }
   if (room || !identity) return;
   const name = document.getElementById('name').value.trim();
   if (!name) return;

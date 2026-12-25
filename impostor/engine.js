@@ -1,10 +1,11 @@
 // Regulile Impostorului. Rulează doar pe telefonul gazdei; ceilalți primesc din
 // viewFor() exact cât au voie să vadă.
 import { mostVoted, Seats, shuffle } from '../shared/seats.js';
+import { sameWord } from './guess.js';
 import { CATEGORIES } from './words.js';
 
 export const MIN_PLAYERS = 3;
-export const GUESSES = 8;
+export const GUESS_MAX = 40; // litere
 const VOTE_MS = 90000;
 const GUESS_MS = 60000;
 const SKIP_MS = 700; // gazda și cel care vorbește pot apăsa deodată
@@ -17,7 +18,7 @@ export class Game extends Seats {
     super(options, {
       round: 0, settings: { impostors: 0, laps: 2, talkMin: 2, hint: true, off: [], together: true },
       word: null, category: null, impostors: [], order: [], turn: 0, used: [],
-      picks: {}, locked: {}, options: [], last: null,
+      picks: {}, locked: {}, last: null,
     });
   }
   seat() { return { score: 0, ready: false }; }
@@ -35,13 +36,14 @@ export class Game extends Seats {
     if (a.type === 'ready' && phase === 'card') { p.ready = true; return true; }
     if (a.type === 'said' && phase === 'clues' && this.speaker() === id) { this.pass(); return true; }
     if (locked[id] || !this.canPick(id)) return false;
-    if (a.type === 'pick' && this.choices(id).includes(a.target)) { picks[id] = a.target; return true; }
+    if (a.type === 'pick' && this.validPick(id, a.target)) { picks[id] = a.target; return true; }
     if (a.type === 'lock' && picks[id]) { locked[id] = true; return true; }
     return false;
   }
   canPick(id) { return this.s.phase === 'vote' || (this.s.phase === 'guess' && id === this.s.last.out); }
-  choices(id) {
-    return this.s.phase === 'guess' ? this.s.options : this.s.players.map((p) => p.id).filter((x) => x !== id);
+  validPick(id, target) {
+    if (this.s.phase === 'guess') return typeof target === 'string' && target.length <= GUESS_MAX;
+    return target !== id && !!this.player(target);
   }
 
   // --- comenzile gazdei
@@ -110,8 +112,7 @@ export class Game extends Seats {
       left = all.filter((x) => x.word !== s.word);
     }
     const { word, category } = left[Math.floor(this.rnd() * left.length)];
-    const others = shuffle(category.words.filter((w) => w !== word), this.rnd).slice(0, GUESSES - 1);
-    Object.assign(s, { word, category: category.name, options: shuffle([word, ...others], this.rnd) });
+    Object.assign(s, { word, category: category.name });
     s.used.push(word);
   }
   speaker() { return this.s.order[this.s.turn % this.s.order.length]; }
@@ -130,7 +131,7 @@ export class Game extends Seats {
     if (phase === 'guess' && (late || locked[this.s.last.out])) { this.resolveGuess(); return true; }
     return false;
   }
-  // La expirarea timpului contează și alegerile neconfirmate.
+  // La expirarea timpului contează și alegerile neconfirmate, iar la ghicit ce s-a scris până atunci.
   resolveVote() {
     const votes = { ...this.s.picks };
     const first = mostVoted(Object.values(votes));
@@ -140,9 +141,9 @@ export class Game extends Seats {
     else this.finish(out ? 'escaped' : 'tie');
   }
   resolveGuess() {
-    const guess = this.s.picks[this.s.last.out] || null;
+    const guess = this.s.picks[this.s.last.out]?.trim() || null;
     this.s.last.guess = guess;
-    this.finish(guess === this.s.word ? 'stolen' : 'found');
+    this.finish(guess && sameWord(guess, this.s.word) ? 'stolen' : 'found');
   }
   finish(how) {
     const { last } = this.s;
@@ -180,7 +181,6 @@ export class Game extends Seats {
       order: dealt ? s.order : [],
       lap: dealt ? Math.floor(s.turn / s.order.length) + 1 : 0,
       turn: dealt ? s.turn % s.order.length : 0,
-      options: s.phase === 'guess' && id === s.last.out ? s.options : [],
       // în timpul ghicitului se știe doar cine a fost prins
       last: over ? s.last : s.phase === 'guess' ? { out: s.last.out } : null,
     };
